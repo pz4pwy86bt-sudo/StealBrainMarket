@@ -1,0 +1,29 @@
+[
+  {
+    "id": "dragon_cannelloni",
+    "name": "Dragon Cannelloni",
+    "rarity": "Secret",
+    "price_garama": 12.5,
+    "liquidity": "High",
+    "tags": ["top", "trade"],
+    "image": "img/dragon_cannelloni.webp"
+  },
+  {
+    "id": "garama_madundung",
+    "name": "Garama and Madundung",
+    "rarity": "Limited",
+    "price_garama": 1.0,
+    "liquidity": "High",
+    "tags": ["base", "currency"],
+    "image": "img/garama.webp"
+  },
+  {
+    "id": "krampus",
+    "name": "Krampus",
+    "rarity": "Event",
+    "price_garama": 4.2,
+    "liquidity": "Medium",
+    "tags": ["christmas", "limited"],
+    "image": "img/krampus.webp"
+  }
+]
