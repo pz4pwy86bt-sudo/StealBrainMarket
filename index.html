@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>RoMarket — Steal a Brainrot</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #141923;
+      --card2: #1b2230;
+      --text: #eef2f7;
+      --muted: #8e9bb0;
+      --accent: #4f8cff;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #eab308;
+      --border: rgba(255,255,255,.08);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(11,14,20,.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .brand { font-weight: 800; font-size: 17px; letter-spacing: .2px; }
+    .badge { font-size: 11px; padding: 4px 8px; border-radius: 999px; background: rgba(79,140,255,.16); color: #9bc0ff; font-weight: 600; }
+    main { padding: 14px 16px; max-width: 680px; margin: 0 auto; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    input, select, button {
+      font: inherit; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); padding: 10px 12px;
+    }
+    input { flex: 1; min-width: 160px; }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); border-color: transparent; color: #fff; }
+    .chip { padding: 7px 11px; font-size: 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); color: var(--muted); }
+    .chip.active { background: rgba(79,140,255,.2); color: #fff; border-color: var(--accent); }
+    .grid { display: grid; gap: 10px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .name { font-weight: 700; font-size: 15px; }
+    .mut { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .price { font-weight: 800; font-size: 15px; text-align: right; }
+    .up { color: var(--green); font-size: 12px; }
+    .down { color: var(--red); font-size: 12px; }
+    .bar { height: 6px; border-radius: 999px; background: var(--card2); overflow: hidden; margin-top: 10px; }
+    .bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--green)); }
+    .meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .verdict {
+      text-align: center; padding: 14px; border-radius: 16px;
+      background: var(--card2); border: 1px solid var(--border); margin: 12px 0;
+    }
+    .verdict strong { font-size: 20px; display: block; }
+    .item-pick { display: flex; gap: 8px; margin-bottom: 8px; }
+    .item-pick select { flex: 1; }
+    .item-pick button { padding: 0 12px; }
+    .nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+      background: rgba(11,14,20,.96); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(3, 1fr); padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+      gap: 6px;
+    }
+    .nav button { background: transparent; border: none; color: var(--muted); padding: 8px 4px; font-size: 13px; }
+    .nav button.active { color: #fff; background: var(--card); }
+    .toast {
+      position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%);
+      background: #1f2937; color: #fff; padding: 10px 14px; border-radius: 12px;
+      font-size: 13px; opacity: 0; pointer-events: none; transition: .2s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">RoMarket <span style="color:var(--muted);font-weight:500;">| Brainrot</span></div>
+    <div class="badge">TMA BETA</div>
+  </header>
+
+  <main>
+    <section id="tab-market" class="tab active">
+      <div class="row">
+        <input id="search" placeholder="Поиск юнита (Dragon, Krampus, Garama...)" />
+      </div>
+      <div class="row" id="filters"></div>
+      <div class="grid" id="market-list"></div>
+    </section>
+
+    <section id="tab-wfl" class="tab">
+      <div class="card">
+        <div class="name" style="margin-bottom:8px;">Ты отдаёшь (Offer)</div>
+        <div id="offer-list"></div>
+        <button onclick="addRow('offer')">+ Добавить юнит</button>
+      </div>
+      <div class="card" style="margin-top:10px;">
+        <div class="name" style="margin-bottom:8px;">Тебе дают (Request)</div>
+        <div id="req-list"></div>
+        <button onclick="addRow('req')">+ Добавить юнит</button>
+      </div>
+      <div class="verdict" id="wfl-verdict">
+        <span class="mut">Итог сделки</span>
+        <strong>FAIR</strong>
+        <span class="mut" id="wfl-sub">0 vs 0</span>
+      </div>
+    </section>
+
+    <section id="tab-escrow" class="tab">
+      <div class="card">
+        <div class="name">Гарант-сервис</div>
+        <p class="mut" style="line-height:1.45;">
+          Сделки проводятся через официального бота <b>@StealBrainrotMarket_bot</b>. Никогда не переводите юниты напрямую незнакомцам.
+        </p>
+        <div class="row" style="margin-top:10px;">
+          <button class="primary" onclick="copyBot()">Скопировать @StealBrainrotMarket_bot</button>
+        </div>
+      </div>
+      <div class="card" style="margin-top:10px;">
+        <div class="name" style="margin-bottom:8px;">Статус гарантов</div>
+        <div class="meta"><span>#1 Broker_RU</span><span class="up">● Онлайн</span></div>
+        <div class="meta"><span>#2 TradeGuard</span><span class="up">● Онлайн</span></div>
+        <div class="meta"><span>#3 BrainrotDesk</span><span style="color:var(--yellow);">● Оффлайн</span></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="nav">
+    <button class="active" data-tab="market" onclick="switchTab('market', this)">Рынок</button>
+    <button data-tab="wfl" onclick="switchTab('wfl', this)">WFL</button>
+    <button data-tab="escrow" onclick="switchTab('escrow', this)">Гарант</button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const ITEMS = [
+      { id: 'dragon', name: 'Dragon Cannelloni', mut: 'Galaxy', price: 1850, chg: 14.2, liq: 92 },
+      { id: 'hydra', name: 'Hydra Dragon Cannelloni', mut: 'Yin Yang', price: 3200, chg: 8.5, liq: 84 },
+      { id: 'krampus', name: 'Krampus', mut: 'Candy', price: 940, chg: -4.1, liq: 78 },
+      { id: 'garama', name: 'Garama and Madundung', mut: 'Rainbow', price: 1420, chg: 6.0, liq: 88 },
+      { id: 'casaboo', name: 'La Casa Boo', mut: 'Bloodrot', price: 610, chg: -1.8, liq: 66 },
+      { id: 'cerberus', name: 'Cerberus', mut: 'Divine', price: 1180, chg: 3.4, liq: 74 }
+    ];
+
+    let activeMut = 'ALL';
+    const mutations = ['ALL', 'Galaxy', 'Yin Yang', 'Candy', 'Rainbow', 'Bloodrot', 'Divine'];
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 1800);
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function renderFilters() {
+      const wrap = document.getElementById('filters');
+      wrap.innerHTML = mutations.map(m =>
+        `<button class="chip ${activeMut === m ? 'active' : ''}" onclick="setMut('${m}')">${m === 'ALL' ? 'Все' : m}</button>`
+      ).join('');
+    }
+
+    function setMut(m) {
+      activeMut = m;
+      renderFilters();
+      renderMarket();
+    }
+
+    function renderMarket() {
+      const q = document.getElementById('search').value.trim().toLowerCase();
+      const list = ITEMS.filter(i =>
+        (activeMut === 'ALL' || i.mut === activeMut) &&
+        (!q || i.name.toLowerCase().includes(q) || i.mut.toLowerCase().includes(q))
+      );
+      document.getElementById('market-list').innerHTML = list.map(i => `
+        <div class="card" onclick="toast('${i.name} — ${i.price}')">
+          <div class="card-top">
+            <div>
+              <div class="name">${i.name}</div>
+              <div class="mut">Мутация: ${i.mut}</div>
+            </div>
+            <div>
+              <div class="price">${i.price.toLocaleString()}</div>
+              <div class="${i.chg >= 0 ? 'up' : 'down'}">${i.chg >= 0 ? '+' : ''}${i.chg}% 24ч</div>
+            </div>
+          </div>
+          <div class="bar"><i style="width:${i.liq}%"></i></div>
+          <div class="meta"><span>Ликвидность</span><span>${i.liq}/100</span></div>
+        </div>
+      `).join('') || '<div class="card mut">Ничего не найдено</div>';
+    }
+
+    function addRow(side, presetId) {
+      const wrap = document.getElementById(side + '-list');
+      const div = document.createElement('div');
+      div.className = 'item-pick';
+      div.innerHTML = `
+        <select onchange="calcWFL()">
+          ${ITEMS.map(i => `<option value="${i.id}" ${i.id === presetId ? 'selected' : ''}>${i.name} (${i.price})</option>`).join('')}
+        </select>
+        <button onclick="this.parentElement.remove(); calcWFL()">×</button>
+      `;
+      wrap.appendChild(div);
+      calcWFL();
+    }
+
+    function sumSide(side) {
+      return [...document.querySelectorAll('#' + side + '-list select')].reduce((acc, s) => {
+        const item = ITEMS.find(x => x.id === s.value);
+        return acc + (item ? item.price : 0);
+      }, 0);
+    }
+
+    function calcWFL() {
+      const o = sumSide('offer');
+      const r = sumSide('req');
+      const box = document.getElementById('wfl-verdict');
+      const sub = document.getElementById('wfl-sub');
+      let verdict = 'FAIR', color = 'var(--yellow)';
+      if (r > o * 1.08) { verdict = 'WIN'; color = 'var(--green)'; }
+      else if (r < o * 0.92) { verdict = 'LOSE'; color = 'var(--red)'; }
+      box.querySelector('strong').textContent = verdict;
+      box.querySelector('strong').style.color = color;
+      sub.textContent = `Отдаёшь: ${o.toLocaleString()} vs Получаешь: ${r.toLocaleString()}`;
+    }
+
+    function copyBot() {
+      navigator.clipboard?.writeText('@StealBrainrotMarket_bot');
+      toast('Скопировано: @StealBrainrotMarket_bot');
+    }
+
+    document.getElementById('search').addEventListener('input', renderMarket);
+    renderFilters();
+    renderMarket();
+    addRow('offer', 'krampus');
+    addRow('req', 'garama');
+  </script>
+</body>
+</html>
