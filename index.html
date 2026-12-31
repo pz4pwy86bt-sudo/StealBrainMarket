@@ -87,7 +87,14 @@
     .toast.show { opacity: 1; }
   </style>
 </head>
-<body>
+<body><div id="splash" style="position:fixed;inset:0;background:#0b0e14;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:9999;">
+  <div style="font-weight:800;font-size:20px;">RoMarket • Brainrot Splash</div>
+  <div id="bonk-count" style="font-size:14px;opacity:.85;">Тапов: 0</div>
+  <div id="splash-units" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;"></div>
+  <button id="enter-app" style="padding:12px 22px;border-radius:12px;border:0;font-weight:700;cursor:pointer;">Войти в рынок</button>
+</div>
+  
+  
   <header>
     <div class="brand">RoMarket <span style="color:var(--muted);font-weight:500;">| Brainrot</span></div>
     <div class="badge">TMA BETA</div>
@@ -259,5 +266,46 @@
     addRow('offer', 'krampus');
     addRow('req', 'garama');
   </script>
-</body>
+<script>
+(async () => {
+  const bonkEl = document.getElementById('bonk-count');
+  const splashUnits = document.getElementById('splash-units');
+  const marketList = document.getElementById('market-list');
+  let bonks = 0;
+
+  try {
+    const res = await fetch('./items.json?v=' + Date.now());
+    const items = await res.json();
+
+    // 3 юнита на заставке
+    items.slice(0, 3).forEach(u => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.style = 'background:#161b26;border:1px solid #2b3446;border-radius:12px;padding:8px;color:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;';
+      btn.innerHTML = `<img src="${u.image || ''}" alt="${u.name}" style="width:56px;height:56px;object-fit:cover;border-radius:8px;" onerror="this.style.display='none'"><span>${u.name}</span>`;
+      btn.onclick = () => {
+        bonks++;
+        bonkEl.textContent = 'Тапов: ' + bonks;
+      };
+      splashUnits.appendChild(btn);
+    });
+
+    // Подмешиваем карточки в твой #market-list, если он пустой
+    if (marketList && !marketList.children.length) {
+      marketList.innerHTML = items.map(u => `
+        <div class="card">
+          <div class="name">${u.name}</div>
+          <div>${u.rarity} • ${u.price_garama} G</div>
+        </div>
+      `).join('');
+    }
+  } catch (e) {
+    console.warn('items.json не загрузился:', e);
+  }
+
+  document.getElementById('enter-app')?.addEventListener('click', () => {
+    document.getElementById('splash').style.display = 'none';
+  });
+})();
+</script>
 </html>
